@@ -272,6 +272,15 @@ async function toggleAccion(obraId,accionId){
   const acciones=(obra.acciones||[]).map(a=>a.id===accionId?{...a,estado:a.estado==="completado"?"pendiente":"completado"}:a);
   await updateDoc(doc(db,"obras",obraId),{acciones,updatedAt:serverTimestamp()});
 }
+async function addObservacion(obraId, texto, autor){
+  const obra=obras.find(o=>o.id===obraId); if(!obra) return;
+  const obs=[...(obra.observaciones||[]),{
+    id:Date.now().toString(), texto, autor,
+    fecha: new Date().toISOString()
+  }];
+  await updateDoc(doc(db,"obras",obraId),{observaciones:obs,updatedAt:serverTimestamp()});
+  toast("Observación guardada");
+}
 
 // ── REALTIME LISTENER ────────────────────────────────────
 onSnapshot(obrasCol, snap=>{
@@ -304,6 +313,13 @@ window.selectObra=function(id){ selectedId=selectedId===id?null:id; render(); }
 window.deleteObraAction=function(id){ deleteObra(id); }
 window.deleteAccionAction=function(obraId,accionId){ deleteAccion(obraId,accionId); }
 window.toggleAccionAction=function(obraId,accionId){ toggleAccion(obraId,accionId); }
+window.submitObservacion=function(obraId){
+  const txt=document.getElementById("obs-input-"+obraId);
+  const autor=document.getElementById("obs-autor-"+obraId);
+  if(!txt||!txt.value.trim()){ toast("Escribe algo antes de enviar"); return; }
+  addObservacion(obraId, txt.value.trim(), autor.value);
+  txt.value="";
+}
 window.setSearch=function(v){ searchQ=v; render(); }
 window.setFilter=function(v){ filterEstado=v; render(); }
 window.setSort=function(v){ sortBy=v; render(); }
@@ -459,6 +475,34 @@ function renderDetail(obra){
         <button class="btn btn-sm btn-primary" onclick="openAccionModal('${obra.id}')">+ Añadir</button>
       </div>
       ${obra.acciones.length===0?`<div style="padding:14px;font-size:13px;color:#888">Sin acciones. Añade el primer punto conflictivo.</div>`:accionRows}
+      <div style="padding:12px 14px;border-top:1px solid var(--border)">
+        <div style="font-weight:600;font-size:14px;margin-bottom:10px">💬 Observaciones</div>
+        <div style="max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
+          ${(obra.observaciones||[]).length===0
+            ? `<div style="font-size:13px;color:#aaa">Sin observaciones todavía.</div>`
+            : (obra.observaciones||[]).slice().reverse().map(ob=>{
+                const d=new Date(ob.fecha);
+                const fmtObs=`${d.toLocaleDateString("es-ES")} ${d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}`;
+                const AUTOR_COLOR={Técnico:["#E6F1FB","#185FA5"],Gerencia:["#EAF3DE","#3B6D11"],"Jefe de Planta":["#FAEEDA","#854F0B"]};
+                const [bg,fg]=AUTOR_COLOR[ob.autor]||["#f1efe8","#5f5e5a"];
+                return `<div style="background:${bg};border-radius:var(--radius-sm);padding:9px 12px">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                    <span style="font-size:11px;font-weight:700;color:${fg}">${ob.autor}</span>
+                    <span style="font-size:11px;color:#aaa">${fmtObs}</span>
+                  </div>
+                  <div style="font-size:13px;color:#333;white-space:pre-wrap">${ob.texto}</div>
+                </div>`;
+              }).join("")
+          }
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start">
+          <select id="obs-autor-${obra.id}" style="width:auto;flex-shrink:0;font-size:13px">
+            ${RESPONSABLES.map(r=>`<option>${r}</option>`).join("")}
+          </select>
+          <textarea id="obs-input-${obra.id}" placeholder="Escribe una observación, problema o avance…" style="flex:1;min-height:60px;font-size:13px"></textarea>
+          <button class="btn btn-primary btn-sm" style="flex-shrink:0;align-self:flex-end" onclick="submitObservacion('${obra.id}')">Enviar</button>
+        </div>
+      </div>
     </div>
   </div>`;
 }
