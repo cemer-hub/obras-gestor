@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gestor de Obras</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#185FA5" />
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;font-size:15px}
+  :root{
+    --blue:#185FA5;--blue-light:#E6F1FB;--blue-border:#378ADD;
+    --green:#3B6D11;--green-light:#EAF3DE;
+    --amber:#854F0B;--amber-light:#FAEEDA;
+    --red:#A32D2D;--red-light:#FCEBEB;
+    --gray:#5F5E5A;--gray-light:#F1EFE8;
+    --border:#e0ddd6;--surface:#fff;--bg:#f5f5f3;
+    --radius:10px;--radius-sm:6px;
+  }
+
+  /* NAV */
+  nav{background:var(--blue);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  nav h1{font-size:17px;font-weight:600}
+  nav .badge{background:rgba(255,255,255,.25);font-size:12px;padding:3px 10px;border-radius:99px}
+
+  /* TABS */
+  .tabs{display:flex;background:#fff;border-bottom:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tab{padding:10px 18px;font-size:13px;font-weight:500;color:#888;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;flex-shrink:0}
+  .tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+  /* MAIN */
+  main{max-width:960px;margin:0 auto;padding:16px}
+
+  /* BUTTONS */
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius-sm);border:1px solid var(--border);background:#fff;font-size:13px;cursor:pointer;font-weight:500;color:#333}
+  .btn:active{opacity:.85}
+  .btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .btn-danger{background:var(--red-light);color:var(--red);border-color:#f7c1c1}
+  .btn-sm{padding:5px 10px;font-size:12px}
+
+  /* CARDS */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px}
+  .card:last-child{margin-bottom:0}
+
+  /* INPUTS */
+  input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-family:inherit;background:#fff;color:#1a1a1a}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--blue-border);outline-offset:1px;border-color:transparent}
+  textarea{resize:vertical;min-height:72px}
+  label{font-size:12px;font-weight:500;color:#666;display:block;margin-bottom:4px}
+  .field{margin-bottom:12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+
+  /* PROGRESS */
+  .progress-wrap{background:#e8e6e0;border-radius:99px;height:7px;overflow:hidden}
+  .progress-bar{height:100%;border-radius:99px;transition:width .3s}
+
+  /* BADGES */
+  .pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:99px}
+  .pill-green{background:var(--green-light);color:var(--green)}
+  .pill-amber{background:var(--amber-light);color:var(--amber)}
+  .pill-red{background:var(--red-light);color:var(--red)}
+  .pill-blue{background:var(--blue-light);color:var(--blue)}
+  .pill-gray{background:var(--gray-light);color:var(--gray)}
+
+  /* OBRA ROW */
+  .obra-row{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:box-shadow .15s}
+  .obra-row:hover{box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .obra-row.selected{border-color:var(--blue-border);box-shadow:0 0 0 2px var(--blue-light)}
+  .obra-color-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+
+  /* CALENDAR */
+  .cal-header{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--border)}
+  .cal-day-name{padding:7px 4px;text-align:center;font-size:11px;font-weight:600;color:#888;background:var(--bg)}
+  .cal-week{border-bottom:1px solid var(--border)}
+  .cal-week:last-child{border-bottom:none}
+  .cal-dates{display:grid;grid-template-columns:repeat(7,1fr)}
+  .cal-cell{padding:4px 6px;min-height:30px;border-right:1px solid var(--border);font-size:12px;cursor:pointer}
+  .cal-cell:last-child{border-right:none}
+  .cal-cell.today{background:var(--blue-light)}
+  .cal-cell.today .cal-num{color:var(--blue);font-weight:700}
+  .cal-cell.out{color:#ccc}
+  .cal-bars{padding:2px 4px 6px}
+  .cal-bar{font-size:11px;font-weight:500;padding:2px 7px;border-radius:0;color:#fff;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .cal-bar.start{border-radius:4px 0 0 4px}
+  .cal-bar.end{border-radius:0 4px 4px 0}
+  .cal-bar.solo{border-radius:4px}
+
+  /* DETAIL */
+  .detail-header{padding:14px 16px;border-radius:var(--radius) var(--radius) 0 0;color:#fff;display:flex;justify-content:space-between;align-items:flex-start}
+  .detail-body{border:1px solid var(--border);border-top:none;border-radius:0 0 var(--radius) var(--radius);margin-bottom:16px}
+  .detail-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:1px;background:var(--border)}
+  .detail-stat{background:var(--bg);padding:10px 14px}
+  .detail-stat .lbl{font-size:11px;color:#888;margin-bottom:2px}
+  .detail-stat .val{font-size:14px;font-weight:600}
+  .accion-row{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border)}
+  .accion-row:last-child{border-bottom:none}
+
+  /* MODAL */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal{background:#fff;border-radius:var(--radius);padding:20px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto}
+  .modal h2{font-size:16px;font-weight:600;margin-bottom:16px}
+
+  /* SUMMARY CARDS */
+  .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+  .summary-card{border-radius:var(--radius-sm);padding:12px 14px}
+  .summary-card .s-num{font-size:24px;font-weight:600;margin-top:2px}
+
+  /* SEARCH BAR */
+  .search-bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .search-bar input{flex:1;min-width:160px}
+
+  /* TOAST */
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 20px;border-radius:99px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999}
+
+  /* SPINNER */
+  .spinner{display:flex;align-items:center;justify-content:center;padding:40px;color:#aaa;font-size:14px}
+
+  @media(max-width:600px){
+    .grid2,.grid3{grid-template-columns:1fr}
+    .summary-grid{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <h1>Gestor de Obras</h1>
+  <span class="badge" id="nav-count">Cargando…</span>
+</nav>
+
+<div class="tabs">
+  <div class="tab active" onclick="setView('lista')">Lista</div>
+  <div class="tab" onclick="setView('mes')">Mes</div>
+  <div class="tab" onclick="setView('semana')">Semana</div>
+  <div class="tab" onclick="setView('dia')">Día</div>
+</div>
+
+<main>
+  <div id="app"><div class="spinner">Conectando con Firebase…</div></div>
+</main>
+
+<div id="toast"></div>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCXezpF5oEVRVnbUI08YcL9ffdRiW3fBC0",
+  authDomain: "cemerplay-partes.firebaseapp.com",
+  projectId: "cemerplay-partes",
+  storageBucket: "cemerplay-partes.firebasestorage.app",
+  messagingSenderId: "7185852141",
+  appId: "1:7185852141:web:b085205ff8d98baa53cee4"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const obrasCol = collection(db, "obras");
+
+// ── STATE ────────────────────────────────────────────────
+let obras = [];
+let view = "lista";
+let curDate = new Date(); curDate.setHours(0,0,0,0);
+let selectedId = null;
+let showObraModal = false;
+let editingObra = null;
+let showAccionModal = false;
+let editingAccion = null;
+let editingAccionObraId = null;
+let searchQ = "";
+let filterEstado = "todas";
+let sortBy = "fin";
+
+// ── HELPERS ──────────────────────────────────────────────
+const COLORS = [
+  {bg:"#185FA5",light:"#E6F1FB",border:"#378ADD"},
+  {bg:"#3B6D11",light:"#EAF3DE",border:"#639922"},
+  {bg:"#854F0B",light:"#FAEEDA",border:"#BA7517"},
+  {bg:"#534AB7",light:"#EEEDFE",border:"#7F77DD"},
+  {bg:"#993556",light:"#FBEAF0",border:"#D4537E"},
+  {bg:"#0F6E56",light:"#E1F5EE",border:"#1D9E75"},
+  {bg:"#993C1D",light:"#FAECE7",border:"#D85A30"},
+  {bg:"#A32D2D",light:"#FCEBEB",border:"#E24B4A"},
+];
+const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const DIAS = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+const RESPONSABLES = ["Técnico","Gerencia","Jefe de Planta"];
+const ESTADOS_ACCION = {pendiente:"Pendiente",en_curso:"En curso",completado:"Completado"};
+
+function pd(str){ if(!str) return null; const d=new Date(str+"T00:00:00"); return isNaN(d)?null:d; }
+function fmt(d){ return d?d.toISOString().split("T")[0]:""; }
+function addDays(d,n){ const r=new Date(d); r.setDate(r.getDate()+n); return r; }
+function diffDays(a,b){ return Math.round((b-a)/86400000); }
+function sameDay(a,b){ return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); }
+function todayDate(){ const d=new Date(); d.setHours(0,0,0,0); return d; }
+function fmtDisplay(str){ return str?str.split("-").reverse().join("/"):"-"; }
+function pct(obra){ if(!obra.acciones||!obra.acciones.length) return 0; return Math.round(obra.acciones.filter(a=>a.estado==="completado").length/obra.acciones.length*100); }
+function obraEstado(o){
+  const e=pd(o.fin), t=todayDate();
+  if(!e) return "sin_fecha";
+  if(e<t) return "vencida";
+  if(diffDays(t,e)<=5) return "en_riesgo";
+  return "en_plazo";
+}
+const ESTADO_META = {
+  en_plazo:{label:"En plazo",cls:"pill-green"},
+  en_riesgo:{label:"En riesgo",cls:"pill-amber"},
+  vencida:{label:"Vencida",cls:"pill-red"},
+  sin_fecha:{label:"Sin fecha",cls:"pill-gray"},
+};
+const ACCION_META = {
+  pendiente:{label:"Pendiente",cls:"pill-gray"},
+  en_curso:{label:"En curso",cls:"pill-blue"},
+  completado:{label:"Completado",cls:"pill-green"},
+};
+function deadlinePill(fecha){
+  const d=pd(fecha), t=todayDate(); if(!d) return "";
+  const diff=diffDays(t,d);
+  let cls,lbl;
+  if(diff<0){cls="pill-red";lbl=`Vencido ${Math.abs(diff)}d`;}
+  else if(diff===0){cls="pill-amber";lbl="Hoy";}
+  else if(diff<=3){cls="pill-amber";lbl:`${diff}d`;}
+  else{cls="pill-gray";lbl=`${diff}d`;}
+  return `<span class="pill ${cls}">${lbl}</span>`;
+}
+function progressBar(val, color){
+  return `<div class="progress-wrap"><div class="progress-bar" style="width:${val}%;background:${color}"></div></div>`;
+}
+function c(obraOrIdx){ return COLORS[(typeof obraOrIdx==="number"?obraOrIdx:obraOrIdx.color)||0 % COLORS.length]; }
+
+function toast(msg){ const el=document.getElementById("toast"); el.textContent=msg; el.style.opacity=1; setTimeout(()=>el.style.opacity=0,2500); }
+
+// ── FIREBASE CRUD ────────────────────────────────────────
+async function saveObra(data){
+  try{
+    if(data.id){
+      const {id,...rest}=data;
+      await updateDoc(doc(db,"obras",id),{...rest,updatedAt:serverTimestamp()});
+      toast("Obra actualizada");
+    } else {
+      await addDoc(obrasCol,{...data,acciones:[],createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      toast("Obra creada");
+    }
+  } catch(e){ toast("Error al guardar: "+e.message); }
+}
+async function deleteObra(id){
+  if(!confirm("¿Eliminar esta obra?")) return;
+  await deleteDoc(doc(db,"obras",id));
+  selectedId=null; toast("Obra eliminada"); render();
+}
+async function saveAccion(obraId, accion){
+  const obra=obras.find(o=>o.id===obraId); if(!obra) return;
+  let acciones=[...(obra.acciones||[])];
+  if(accion.id){ acciones=acciones.map(a=>a.id===accion.id?accion:a); }
+  else { acciones.push({...accion,id:Date.now().toString()}); }
+  await updateDoc(doc(db,"obras",obraId),{acciones,updatedAt:serverTimestamp()});
+  toast("Acción guardada");
+}
+async function deleteAccion(obraId,accionId){
+  if(!confirm("¿Eliminar esta acción?")) return;
+  const obra=obras.find(o=>o.id===obraId); if(!obra) return;
+  const acciones=(obra.acciones||[]).filter(a=>a.id!==accionId);
+  await updateDoc(doc(db,"obras",obraId),{acciones,updatedAt:serverTimestamp()});
+  toast("Acción eliminada");
+}
+async function toggleAccion(obraId,accionId){
+  const obra=obras.find(o=>o.id===obraId); if(!obra) return;
+  const acciones=(obra.acciones||[]).map(a=>a.id===accionId?{...a,estado:a.estado==="completado"?"pendiente":"completado"}:a);
+  await updateDoc(doc(db,"obras",obraId),{acciones,updatedAt:serverTimestamp()});
+}
+
+// ── REALTIME LISTENER ────────────────────────────────────
+onSnapshot(obrasCol, snap=>{
+  obras=snap.docs.map(d=>({id:d.id,...d.data(),acciones:d.data().acciones||[]}));
+  document.getElementById("nav-count").textContent=obras.length+" obras";
+  render();
+});
+
+// ── GLOBAL ACTIONS ───────────────────────────────────────
+window.setView=function(v){ view=v; document.querySelectorAll(".tab").forEach((t,i)=>{ t.classList.toggle("active",["lista","mes","semana","dia"][i]===v); }); render(); }
+window.openObraModal=function(id=null){ editingObra=id?{...obras.find(o=>o.id===id)}:{nombre:"",cliente:"",inicio:fmt(todayDate()),fin:fmt(addDays(todayDate(),14)),color:0}; showObraModal=true; renderModal(); }
+window.closeObraModal=function(){ showObraModal=false; document.getElementById("modal-container").innerHTML=""; }
+window.submitObra=function(){
+  const f=editingObra;
+  if(!f.nombre.trim()){ toast("El nombre es obligatorio"); return; }
+  saveObra(f); closeObraModal();
+}
+window.openAccionModal=function(obraId,accionId=null){
+  editingAccionObraId=obraId;
+  const obra=obras.find(o=>o.id===obraId);
+  editingAccion=accionId?{...obra.acciones.find(a=>a.id===accionId)}:{desc:"",responsable:"Técnico",fecha:fmt(addDays(todayDate(),7)),estado:"pendiente"};
+  showAccionModal=true; renderModal();
+}
+window.closeAccionModal=function(){ showAccionModal=false; document.getElementById("modal-container").innerHTML=""; }
+window.submitAccion=function(){
+  if(!editingAccion.desc.trim()){ toast("La descripción es obligatoria"); return; }
+  saveAccion(editingAccionObraId,editingAccion); closeAccionModal();
+}
+window.selectObra=function(id){ selectedId=selectedId===id?null:id; render(); }
+window.deleteObraAction=function(id){ deleteObra(id); }
+window.deleteAccionAction=function(obraId,accionId){ deleteAccion(obraId,accionId); }
+window.toggleAccionAction=function(obraId,accionId){ toggleAccion(obraId,accionId); }
+window.setSearch=function(v){ searchQ=v; render(); }
+window.setFilter=function(v){ filterEstado=v; render(); }
+window.setSort=function(v){ sortBy=v; render(); }
+window.navDate=function(dir){
+  if(view==="dia") curDate=addDays(curDate,dir);
+  else if(view==="semana") curDate=addDays(curDate,dir*7);
+  else if(view==="mes") curDate=new Date(curDate.getFullYear(),curDate.getMonth()+dir,1);
+  render();
+}
+window.goToday=function(){ curDate=todayDate(); render(); }
+window.obraFieldChange=function(field,val){ editingObra[field]=field==="color"?parseInt(val):val; if(field==="color") renderModal(); }
+window.accionFieldChange=function(field,val){ editingAccion[field]=val; }
+
+// ── RENDER ────────────────────────────────────────────────
+function render(){
+  const app=document.getElementById("app");
+  if(view==="lista") app.innerHTML=renderLista();
+  else if(view==="mes") app.innerHTML=renderMes();
+  else if(view==="semana") app.innerHTML=renderSemana();
+  else if(view==="dia") app.innerHTML=renderDia();
+  if(selectedId){ const el=document.getElementById("obra-detail"); if(el) el.innerHTML=renderDetail(obras.find(o=>o.id===selectedId)); }
+}
+
+// ─ LISTA ─────────────────────────────────────────────────
+function renderLista(){
+  const t=todayDate();
+  const counts={total:obras.length,en_plazo:0,en_riesgo:0,vencida:0};
+  obras.forEach(o=>{ const s=obraEstado(o); if(counts[s]!==undefined) counts[s]++; });
+
+  let filtered=obras.filter(o=>{
+    const q=searchQ.toLowerCase();
+    if(q&&!o.nombre.toLowerCase().includes(q)&&!(o.cliente||"").toLowerCase().includes(q)) return false;
+    if(filterEstado!=="todas"&&obraEstado(o)!==filterEstado) return false;
+    return true;
+  }).sort((a,b)=>{
+    if(sortBy==="fin") return (pd(a.fin)||0)-(pd(b.fin)||0);
+    if(sortBy==="inicio") return (pd(a.inicio)||0)-(pd(b.inicio)||0);
+    if(sortBy==="progreso") return pct(b)-pct(a);
+    return a.nombre.localeCompare(b.nombre);
+  });
+
+  const SCOL={en_plazo:"#EAF3DE;color:#3B6D11",en_riesgo:"#FAEEDA;color:#854F0B",vencida:"#FCEBEB;color:#A32D2D"};
+  const summary=`<div class="summary-grid">
+    <div class="summary-card" style="background:#f1efe8"><div style="font-size:11px;color:#888">Total obras</div><div class="s-num">${counts.total}</div></div>
+    <div class="summary-card" style="background:${SCOL.en_plazo}"><div style="font-size:11px">En plazo</div><div class="s-num">${counts.en_plazo}</div></div>
+    <div class="summary-card" style="background:${SCOL.en_riesgo}"><div style="font-size:11px">En riesgo</div><div class="s-num">${counts.en_riesgo}</div></div>
+    <div class="summary-card" style="background:${SCOL.vencida}"><div style="font-size:11px">Vencidas</div><div class="s-num">${counts.vencida}</div></div>
+  </div>`;
+
+  const toolbar=`<div class="search-bar">
+    <input type="search" placeholder="Buscar obra o cliente…" value="${searchQ}" oninput="setSearch(this.value)" style="flex:1;min-width:160px"/>
+    <select onchange="setFilter(this.value)">
+      <option value="todas" ${filterEstado==="todas"?"selected":""}>Todos los estados</option>
+      <option value="en_plazo" ${filterEstado==="en_plazo"?"selected":""}>En plazo</option>
+      <option value="en_riesgo" ${filterEstado==="en_riesgo"?"selected":""}>En riesgo</option>
+      <option value="vencida" ${filterEstado==="vencida"?"selected":""}>Vencida</option>
+    </select>
+    <select onchange="setSort(this.value)">
+      <option value="fin" ${sortBy==="fin"?"selected":""}>Ordenar por fin</option>
+      <option value="inicio" ${sortBy==="inicio"?"selected":""}>Por inicio</option>
+      <option value="progreso" ${sortBy==="progreso"?"selected":""}>Por progreso</option>
+      <option value="nombre" ${sortBy==="nombre"?"selected":""}>Por nombre</option>
+    </select>
+    <button class="btn btn-primary" onclick="openObraModal()">+ Nueva obra</button>
+  </div>`;
+
+  const rows=filtered.map(o=>{
+    const col=c(o); const progress=pct(o); const est=obraEstado(o); const em=ESTADO_META[est];
+    const s=pd(o.inicio),e=pd(o.fin);
+    const dur=s&&e?diffDays(s,e)+1+"d":"-";
+    const rest=e?diffDays(t,e):null;
+    const restTxt=rest===null?"-":rest<0?`<span style="color:#A32D2D">Vencido ${Math.abs(rest)}d</span>`:`${rest}d`;
+    const comp=o.acciones.filter(a=>a.estado==="completado").length;
+    return `<div class="obra-row${selectedId===o.id?" selected":""}" onclick="selectObra('${o.id}')">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <div class="obra-color-dot" style="background:${col.bg}"></div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.nombre}</div>
+          <div style="font-size:12px;color:#888">${o.cliente||""}</div>
+        </div>
+        <span class="pill ${em.cls}">${em.label}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;font-size:12px;color:#666;margin-bottom:8px">
+        <div>📅 ${fmtDisplay(o.inicio)} → ${fmtDisplay(o.fin)}</div>
+        <div>⏱ ${dur} · quedan ${restTxt}</div>
+        <div>✅ ${comp}/${o.acciones.length} acciones</div>
+      </div>
+      ${progressBar(progress,col.bg)}
+      <div style="text-align:right;font-size:11px;color:#888;margin-top:3px">${progress}%</div>
+    </div>`;
+  }).join("");
+
+  const detail=selectedId?`<div id="obra-detail">${renderDetail(obras.find(o=>o.id===selectedId))}</div>`:"";
+
+  return summary+toolbar+(filtered.length===0?`<div class="card" style="color:#888;font-size:13px">Sin resultados</div>`:rows)+detail+`<div id="modal-container"></div>`;
+}
+
+// ─ DETAIL ─────────────────────────────────────────────────
+function renderDetail(obra){
+  if(!obra) return "";
+  const col=c(obra); const t=todayDate();
+  const s=pd(obra.inicio),e=pd(obra.fin);
+  const dur=s&&e?diffDays(s,e)+1:"-";
+  const rest=e?diffDays(t,e):null;
+  const progress=pct(obra);
+  const comp=obra.acciones.filter(a=>a.estado==="completado").length;
+
+  const accionRows=(obra.acciones||[]).map(a=>{
+    const am=ACCION_META[a.estado||"pendiente"];
+    return `<div class="accion-row">
+      <input type="checkbox" ${a.estado==="completado"?"checked":""} onchange="toggleAccionAction('${obra.id}','${a.id}')" style="width:auto;margin-top:2px;flex-shrink:0"/>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:500;${a.estado==="completado"?"text-decoration:line-through;color:#aaa":""}">${a.desc}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;align-items:center">
+          <span style="font-size:11px;color:#888">👤 ${a.responsable||""}</span>
+          ${a.fecha?`<span style="font-size:11px;color:#888">📅 ${fmtDisplay(a.fecha)}</span>${deadlinePill(a.fecha)}`:""}
+          <span class="pill ${am.cls}">${am.label}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px;flex-shrink:0">
+        <button class="btn btn-sm" onclick="openAccionModal('${obra.id}','${a.id}')">✏️</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteAccionAction('${obra.id}','${a.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  return `<div style="margin-top:16px">
+    <div class="detail-header" style="background:${col.bg}">
+      <div>
+        <div style="font-size:17px;font-weight:600">${obra.nombre}</div>
+        <div style="font-size:13px;opacity:.85;margin-top:2px">${obra.cliente||""}</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-sm" style="background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4);color:#fff" onclick="openObraModal('${obra.id}')">✏️ Editar</button>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4);color:#fff" onclick="deleteObraAction('${obra.id}')">🗑</button>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4);color:#fff" onclick="selectObra('${obra.id}')">✕</button>
+      </div>
+    </div>
+    <div class="detail-body">
+      <div class="detail-stats">
+        <div class="detail-stat"><div class="lbl">Inicio</div><div class="val">${fmtDisplay(obra.inicio)}</div></div>
+        <div class="detail-stat"><div class="lbl">Fin</div><div class="val">${fmtDisplay(obra.fin)}</div></div>
+        <div class="detail-stat"><div class="lbl">Duración</div><div class="val">${dur !== "-" ? dur+"d" : "-"}</div></div>
+        <div class="detail-stat"><div class="lbl">Restantes</div><div class="val">${rest===null?"-":rest<0?`<span style="color:#A32D2D">-${Math.abs(rest)}d</span>`:rest+"d"}</div></div>
+        <div class="detail-stat"><div class="lbl">Progreso</div><div class="val">${progress}%</div></div>
+        <div class="detail-stat"><div class="lbl">Acciones</div><div class="val">${comp}/${obra.acciones.length}</div></div>
+      </div>
+      <div style="padding:10px 14px;border-bottom:1px solid var(--border)">
+        ${progressBar(progress,col.bg)}
+      </div>
+      <div style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)">
+        <span style="font-weight:600;font-size:14px">Puntos de acción</span>
+        <button class="btn btn-sm btn-primary" onclick="openAccionModal('${obra.id}')">+ Añadir</button>
+      </div>
+      ${obra.acciones.length===0?`<div style="padding:14px;font-size:13px;color:#888">Sin acciones. Añade el primer punto conflictivo.</div>`:accionRows}
+    </div>
+  </div>`;
+}
+
+// ─ MES ────────────────────────────────────────────────────
+function renderMes(){
+  const t=todayDate();
+  const mStart=new Date(curDate.getFullYear(),curDate.getMonth(),1);
+  const mEnd=new Date(curDate.getFullYear(),curDate.getMonth()+1,0);
+  const label=`${MESES[curDate.getMonth()]} ${curDate.getFullYear()}`;
+  const startPad=(mStart.getDay()+6)%7;
+  const totalCells=Math.ceil((startPad+mEnd.getDate())/7)*7;
+  const cells=Array.from({length:totalCells},(_,i)=>{const d=addDays(mStart,i-startPad);return{date:d,inMonth:d.getMonth()===curDate.getMonth()};});
+  const weeks=[];for(let i=0;i<cells.length;i+=7)weeks.push(cells.slice(i,i+7));
+
+  const nav=calNav(label);
+  const header=`<div class="cal-header">${DIAS.map(d=>`<div class="cal-day-name">${d}</div>`).join("")}</div>`;
+
+  const weekRows=weeks.map(week=>{
+    const wStart=week[0].date,wEnd=week[6].date;
+    const dayNums=`<div class="cal-dates">${week.map((cell,i)=>`<div class="cal-cell${sameDay(cell.date,t)?" today":""}${!cell.inMonth?" out":""}" onclick="goToday()"><span class="cal-num">${cell.date.getDate()}</span></div>`).join("")}</div>`;
+    const visObras=obras.filter(o=>{const s=pd(o.inicio),e=pd(o.fin);return s&&e&&s<=wEnd&&e>=wStart;});
+    const bars=visObras.map(o=>{
+      const s=pd(o.inicio),e=pd(o.fin),col=c(o);
+      const sc=Math.max(0,diffDays(wStart,s));
+      const ec=Math.min(6,diffDays(wStart,e));
+      const span=ec-sc+1;
+      const isStart=s>=wStart,isEnd=e<=wEnd;
+      const cls=isStart&&isEnd?"solo":isStart?"start":isEnd?"end":"";
+      return `<div style="display:grid;grid-template-columns:repeat(7,1fr);padding:0 3px;margin:1px 0">
+        <div class="cal-bar ${cls}" style="grid-column:${sc+1}/span ${span};background:${col.bg}" onclick="selectObra('${o.id}')">${isStart?o.nombre:""}</div>
+      </div>`;
+    }).join("");
+    return `<div class="cal-week">${dayNums}<div class="cal-bars">${bars}</div></div>`;
+  }).join("");
+
+  const detail=selectedId?`<div id="obra-detail">${renderDetail(obras.find(o=>o.id===selectedId))}</div>`:"";
+  return `${nav}<div style="border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:16px">${header}${weekRows}</div>${detail}<div id="modal-container"></div>`;
+}
+
+// ─ SEMANA ─────────────────────────────────────────────────
+function renderSemana(){
+  const t=todayDate();
+  const wStart=addDays(curDate,-((curDate.getDay()+6)%7));
+  const days=Array.from({length:7},(_,i)=>addDays(wStart,i));
+  const wEnd=days[6];
+  const label=`Semana ${wStart.getDate()}–${wEnd.getDate()} ${MESES[wEnd.getMonth()]} ${wEnd.getFullYear()}`;
+  const visObras=obras.filter(o=>{const s=pd(o.inicio),e=pd(o.fin);return s&&e&&s<=wEnd&&e>=wStart;});
+
+  const dayHeaders=`<div style="display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--border)">${days.map((d,i)=>`<div style="padding:8px 4px;text-align:center;background:${sameDay(d,t)?"var(--blue-light)":"var(--bg)"};border-right:${i<6?"1px solid var(--border)":"none"}">
+    <div style="font-size:11px;color:${sameDay(d,t)?"var(--blue)":"#888"};font-weight:600">${DIAS[i]}</div>
+    <div style="font-size:14px;font-weight:${sameDay(d,t)?700:400};color:${sameDay(d,t)?"var(--blue)":"#333"}">${d.getDate()}</div>
+  </div>`).join("")}</div>`;
+
+  const bars=visObras.length===0?`<div style="padding:20px;font-size:13px;color:#888">Sin obras esta semana</div>`:
+    visObras.map(o=>{
+      const s=pd(o.inicio),e=pd(o.fin),col=c(o);
+      const sc=Math.max(0,diffDays(wStart,s));
+      const ec=Math.min(6,diffDays(wStart,e));
+      const span=ec-sc+1;
+      const progress=pct(o);
+      return `<div style="display:grid;grid-template-columns:repeat(7,1fr);padding:4px 8px">
+        <div onclick="selectObra('${o.id}')" style="grid-column:${sc+1}/span ${span};padding:7px 10px;border-radius:var(--radius-sm);background:${col.light};border-left:4px solid ${col.bg};cursor:pointer;outline:${selectedId===o.id?`2px solid ${col.bg}`:"none"}">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-weight:600;font-size:13px;color:${col.bg};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.nombre}</span>
+            <span style="font-size:11px;color:#888;margin-left:6px;flex-shrink:0">${progress}%</span>
+          </div>
+          ${progressBar(progress,col.bg)}
+        </div>
+      </div>`;
+    }).join("");
+
+  const detail=selectedId?`<div id="obra-detail">${renderDetail(obras.find(o=>o.id===selectedId))}</div>`:"";
+  return `${calNav(label)}<div style="border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:16px">${dayHeaders}<div style="padding:6px 0 10px">${bars}</div></div>${detail}<div id="modal-container"></div>`;
+}
+
+// ─ DÍA ────────────────────────────────────────────────────
+function renderDia(){
+  const t=todayDate();
+  const label=`${curDate.getDate()} de ${MESES[curDate.getMonth()]} ${curDate.getFullYear()}`;
+  const dayObras=obras.filter(o=>{const s=pd(o.inicio),e=pd(o.fin);return s&&e&&s<=curDate&&e>=curDate;});
+
+  const rows=dayObras.length===0?`<p style="font-size:13px;color:#888;padding:16px">Sin obras este día</p>`:
+    dayObras.map(o=>{
+      const s=pd(o.inicio),e=pd(o.fin),col=c(o);
+      const total=diffDays(s,e)+1, elapsed=diffDays(s,curDate)+1;
+      const progress=pct(o);
+      return `<div onclick="selectObra('${o.id}')" style="padding:10px 14px;margin:0 14px 8px;border-radius:var(--radius-sm);background:${col.light};border-left:4px solid ${col.bg};cursor:pointer;outline:${selectedId===o.id?`2px solid ${col.bg}`:"none"}">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:600;font-size:14px;color:${col.bg}">${o.nombre}</span>
+          <span style="font-size:12px;color:#888">Día ${elapsed}/${total}</span>
+        </div>
+        ${progressBar(progress,col.bg)}
+        <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:12px;color:#888">
+          <span>${o.cliente||""}</span><span>${progress}% completado</span>
+        </div>
+      </div>`;
+    }).join("");
+
+  const detail=selectedId?`<div id="obra-detail">${renderDetail(obras.find(o=>o.id===selectedId))}</div>`:"";
+  return `${calNav(label)}<div style="border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;padding:14px 0;margin-bottom:16px"><div style="padding:0 14px 10px;font-size:13px;font-weight:600;color:#888;border-bottom:1px solid var(--border);margin-bottom:10px">${sameDay(curDate,t)?"Hoy":DIAS[(curDate.getDay()+6)%7]}</div>${rows}</div>${detail}<div id="modal-container"></div>`;
+}
+
+function calNav(label){
+  return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <button class="btn btn-sm" onclick="navDate(-1)">◀</button>
+    <button class="btn btn-sm" onclick="navDate(1)">▶</button>
+    <span style="font-size:14px;font-weight:600;flex:1">${label}</span>
+    <button class="btn btn-sm" onclick="goToday()">Hoy</button>
+    <button class="btn btn-primary btn-sm" onclick="openObraModal()">+ Nueva obra</button>
+  </div>`;
+}
+
+// ─ MODALS ─────────────────────────────────────────────────
+function renderModal(){
+  const mc=document.getElementById("modal-container"); if(!mc) return;
+  if(showObraModal){
+    const o=editingObra;
+    const colorDots=COLORS.map((col,i)=>`<div onclick="obraFieldChange('color',${i})" style="width:22px;height:22px;border-radius:50%;background:${col.bg};cursor:pointer;outline:${o.color===i?`3px solid ${col.border}`:"none"};outline-offset:2px;flex-shrink:0"></div>`).join("");
+    mc.innerHTML=`<div class="overlay" onclick="closeObraModal()"><div class="modal" onclick="event.stopPropagation()">
+      <h2>${o.id?"Editar obra":"Nueva obra"}</h2>
+      <div class="field"><label>Nombre de la obra *</label><input value="${o.nombre||""}" oninput="obraFieldChange('nombre',this.value)" placeholder="Ej: Parque Infantil Gavà"/></div>
+      <div class="field"><label>Cliente</label><input value="${o.cliente||""}" oninput="obraFieldChange('cliente',this.value)" placeholder="Nombre del cliente"/></div>
+      <div class="grid2">
+        <div class="field"><label>Fecha inicio</label><input type="date" value="${o.inicio||""}" onchange="obraFieldChange('inicio',this.value)"/></div>
+        <div class="field"><label>Fecha fin</label><input type="date" value="${o.fin||""}" onchange="obraFieldChange('fin',this.value)"/></div>
+      </div>
+      <div class="field"><label>Color identificativo</label><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">${colorDots}</div></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-primary" style="flex:1" onclick="submitObra()">${o.id?"Guardar cambios":"Crear obra"}</button>
+        <button class="btn" onclick="closeObraModal()">Cancelar</button>
+      </div>
+    </div></div>`;
+  } else if(showAccionModal){
+    const a=editingAccion;
+    mc.innerHTML=`<div class="overlay" onclick="closeAccionModal()"><div class="modal" onclick="event.stopPropagation()">
+      <h2>${a.id?"Editar acción":"Nueva acción"}</h2>
+      <div class="field"><label>Descripción *</label><textarea oninput="accionFieldChange('desc',this.value)" placeholder="Punto conflictivo o tarea a realizar…">${a.desc||""}</textarea></div>
+      <div class="grid2">
+        <div class="field"><label>Responsable</label><select onchange="accionFieldChange('responsable',this.value)">${RESPONSABLES.map(r=>`<option ${a.responsable===r?"selected":""}>${r}</option>`).join("")}</select></div>
+        <div class="field"><label>Fecha tope</label><input type="date" value="${a.fecha||""}" onchange="accionFieldChange('fecha',this.value)"/></div>
+      </div>
+      <div class="field"><label>Estado</label><select onchange="accionFieldChange('estado',this.value)">${Object.entries(ESTADOS_ACCION).map(([k,v])=>`<option value="${k}" ${a.estado===k?"selected":""}>${v}</option>`).join("")}</select></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-primary" style="flex:1" onclick="submitAccion()">${a.id?"Guardar cambios":"Añadir acción"}</button>
+        <button class="btn" onclick="closeAccionModal()">Cancelar</button>
+      </div>
+    </div></div>`;
+  }
+}
+
+render();
+</script>
+</body>
+</html>
