@@ -283,10 +283,17 @@ async function addObservacion(obraId, texto, autor){
 }
 
 // ── REALTIME LISTENER ────────────────────────────────────
+render(); // render inicial con estado vacío para salir del spinner
+
 onSnapshot(obrasCol, snap=>{
-  obras=snap.docs.map(d=>({id:d.id,...d.data(),acciones:d.data().acciones||[]}));
+  obras=snap.docs.map(d=>({id:d.id,...d.data(),acciones:d.data().acciones||[],observaciones:d.data().observaciones||[]}));
   document.getElementById("nav-count").textContent=obras.length+" obras";
   render();
+}, err=>{
+  document.getElementById("app").innerHTML=`<div class="card" style="color:#A32D2D;font-size:14px">
+    ⚠️ Error al conectar con Firebase: ${err.message}<br><br>
+    <small>Comprueba que las reglas de Firestore permiten lectura en la colección <strong>obras</strong>.</small>
+  </div>`;
 });
 
 // ── GLOBAL ACTIONS ───────────────────────────────────────
